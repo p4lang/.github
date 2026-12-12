@@ -9,6 +9,12 @@ SPDX-License-Identifier: Apache-2.0
 Welcome to the official GitHub organization for the P4 Language Consortium. This organization hosts the open-source ecosystem for P4, a domain-specific language used to specify how data plane devices process packets. 
 
 Our ecosystem provides the tools needed to develop, compile, test, and control P4 programs. 
+
+## Community
+
+*   **[GitHub Discussions](https://github.com/orgs/p4lang/discussions)** — Read announcements, ask P4 questions, and search past answers.
+*   **[Zulip](https://p4lang.zulipchat.com/)** — Chat with other P4 users and developers.
+
 ## Major Repositories
 
 ### Language, Compilers and Toolchains
