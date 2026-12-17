@@ -22,6 +22,18 @@ To ensure meaningful self-review and ownership, contributors should write PR des
 
 If a maintainer judges a submission to be non-compliant with this policy, they may request revisions, e.g., reducing scope or improving usefulness. In more serious cases, they may escalate to moderators/admins to lock the thread if it remains unproductive.
 
+## Commit authorship
+
+Do not list an AI tool as a commit author, co-author, signatory, or reviewer.
+Reserve `Co-authored-by`, `Signed-off-by`, `Reviewed-by`, and `Acked-by` for
+people. To disclose AI assistance, describe it in the PR or commit message
+or use an `Assisted-by` trailer, for example:
+
+```text
+Assisted-by: Claude
+Signed-off-by: Jane Doe <jane@example.com>
+```
+
 # Intellectual Property and Licensing
 Using AI tools does not remove copyright or change licensing obligations. You must ensure AI-assisted output does not include third-party copyrighted material or introduce license terms that are incompatible with the project. If there is any reasonable risk the output contains or reproduces third-party code or text, you must verify rights and license compatibility, add any required attribution/notices, or remove and replace the material before submitting it.
 

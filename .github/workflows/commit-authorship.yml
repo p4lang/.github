@@ -1,0 +1,103 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: Commit authorship
+
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+jobs:
+  authorship:
+    name: Check commit authors and trailers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check all commits introduced by this change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        shell: python
+        run: |
+          import itertools
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+
+          # Match whole identities so that names such as Claude Shannon still pass.
+          tool = re.compile(
+              r"(?:claude(?: code| (?:opus|sonnet|haiku)\b.*|[- ]\d.*)?"
+              r"|(?:openai )?(?:chat[- ]?gpt|gpt|codex)(?:[- ]?\d.*)?"
+              r"|chatgpt-codex-connector"
+              r"|(?:github[- ])?copilot(?:-swe-agent| coding agent)?"
+              r"|(?:google )?gemini(?:[- ]code[- ]assist| cli|[- ]\d.*)?"
+              r"|cursor(?: ?agent)?|devin(?: ai)?|google-labs-jules)(?:\[bot\])?",
+              re.IGNORECASE,
+          )
+          addresses = {
+              "noreply@anthropic.com", "claude@anthropic.com",
+              "noreply@openai.com", "codex@openai.com", "chatgpt@openai.com",
+              "copilot@github.com", "cursoragent@cursor.com", "devin@cognition.ai",
+          }
+
+          def is_tool(name, email):
+              email = email.strip().lower()
+              if email in addresses or tool.fullmatch(" ".join(name.split())):
+                  return True
+              login = re.fullmatch(r"(?:\d+\+)?(.+\[bot\]|copilot)@users\.noreply\.github\.com", email)
+              return bool(login and tool.fullmatch(login[1]))
+
+          def violations(commit):
+              author = commit["author"]
+              if is_tool(author["name"], author["email"]):
+                  yield "Git author"
+
+              # A separate DCO sign-off paragraph can follow the co-author lines.
+              for line in commit["message"].splitlines():
+                  key, separator, identity = line.partition(":")
+                  key = key.strip().lower()
+                  if not separator or key not in {
+                      "author", "co-authored-by", "signed-off-by", "reviewed-by", "acked-by"
+                  }:
+                      continue
+                  name, _, email = identity.strip().rpartition("<")
+                  if is_tool(name or identity, email.removesuffix(">")):
+                      yield key.capitalize()
+
+          # Compare immutable SHAs, including for forks. Never check out PR code.
+          repo = os.environ["GITHUB_REPOSITORY"]
+          base, head = os.environ["BASE"], os.environ["HEAD"]
+          endpoint = f"repos/{repo}/compare/{base}...{head}"
+          seen = set()
+          failed = False
+          for page in itertools.count(1):
+              result = json.loads(subprocess.check_output(
+                  ["gh", "api", f"{endpoint}?per_page=100&page={page}"]
+              ))
+              for entry in result["commits"]:
+                  sha, commit = entry["sha"], entry["commit"]
+                  if sha in seen:
+                      sys.exit("GitHub returned duplicate commits during pagination.")
+                  seen.add(sha)
+                  for field in sorted(set(violations(commit))):
+                      print(f"::error::{sha[:12]} lists an AI tool in the {field} field.")
+                      failed = True
+              if len(seen) == result["total_commits"]:
+                  break
+              if not result["commits"]:
+                  sys.exit("GitHub returned an incomplete commit comparison.")
+
+          print(f"Checked {len(seen)} commit(s).")
+          if failed:
+              sys.exit(
+                  "Amend the listed commits to credit the responsible people. "
+                  "Disclose AI assistance in prose or with an Assisted-by trailer. "
+                  "See https://github.com/p4lang/.github/blob/main/AIPOLICY.md"
+              )

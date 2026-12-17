@@ -1,0 +1,24 @@
+{
+  "name": "P4 commit authorship",
+  "target": "branch",
+  "enforcement": "evaluate",
+  "conditions": {
+    "repository_name": { "include": ["~ALL"], "exclude": [] },
+    "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] }
+  },
+  "rules": [
+    {
+      "type": "workflows",
+      "parameters": {
+        "do_not_enforce_on_create": true,
+        "workflows": [
+          {
+            "repository_id": 1169399971,
+            "ref": "refs/heads/main",
+            "path": ".github/workflows/commit-authorship.yml"
+          }
+        ]
+      }
+    }
+  ]
+}
